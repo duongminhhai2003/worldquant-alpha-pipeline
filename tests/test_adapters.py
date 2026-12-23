@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from alpha_pipeline.domain import AlphaCandidate, SimulationResult
+from alpha_pipeline.domain import AlphaCandidate, RunProgress, SimulationResult
 from alpha_pipeline.forms import SQLiteFormRepository
 from alpha_pipeline.payloads import AlphaPayloadFactory, BrainSimulationConfig
 from alpha_pipeline.progress import SQLiteProgressStore
@@ -28,10 +28,10 @@ class AdapterTests(unittest.TestCase):
     def test_progress_store_persists_cursor_and_rejects_stale_update(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             store = SQLiteProgressStore(Path(tmp) / "state.db")
-            store.save("USA::1", __import__("alpha_pipeline.domain", fromlist=["RunProgress"]).RunProgress(8))
+            store.save("USA::1", RunProgress(8))
             self.assertEqual(store.load("USA::1").cursor, 8)
             with self.assertRaises(ValueError):
-                store.save("USA::1", __import__("alpha_pipeline.domain", fromlist=["RunProgress"]).RunProgress(3))
+                store.save("USA::1", RunProgress(3))
 
     def test_quick_payload_disables_visualization_and_super_payload_has_settings(self) -> None:
         config = BrainSimulationConfig("USA", "TOP3000", delay=1, simulation_mode="QUICK", visualization=True)

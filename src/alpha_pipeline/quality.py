@@ -13,12 +13,15 @@ class QualityThresholds:
     max_prod_corr: float | None = None
 
     def __post_init__(self) -> None:
-        if self.max_turnover is not None and self.max_turnover < 0:
-            raise ValueError("max_turnover must be non-negative")
+        for name in ("min_sharpe", "min_fitness"):
+            if not isfinite(getattr(self, name)):
+                raise ValueError(f"{name} must be finite")
+        if self.max_turnover is not None and (not isfinite(self.max_turnover) or self.max_turnover < 0):
+            raise ValueError("max_turnover must be finite and non-negative")
         for name in ("max_self_corr", "max_prod_corr"):
             value = getattr(self, name)
-            if value is not None and not 0 <= value <= 1:
-                raise ValueError(f"{name} must be between 0 and 1")
+            if value is not None and (not isfinite(value) or not 0 <= value <= 1):
+                raise ValueError(f"{name} must be finite and between 0 and 1")
 
 
 class ThresholdEvaluator:
