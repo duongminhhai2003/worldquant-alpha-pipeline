@@ -1,5 +1,6 @@
 import sqlite3
 from pathlib import Path
+from collections.abc import Iterable
 
 from .domain import FormRecord
 
@@ -32,3 +33,41 @@ class SQLiteFormRepository:
             connection.close()
 
         return [FormRecord(int(row_id), expression) for row_id, expression in rows]
+
+
+class SQLiteFormWriter:
+    """Insert generated expressions in one transaction, skipping existing duplicates."""
+
+    def __init__(self, database_path: str | Path) -> None:
+        self._path = Path(database_path)
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+
+    def insert_many(self, expressions: Iterable[str]) -> int:
+        values = list(dict.fromkeys(expression.strip() for expression in expressions if expression.strip()))
+        if not values:
+            return 0
+
+        with sqlite3.connect(self._path, timeout=30) as connection:
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS mytable ("
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, object_data TEXT)"
+            )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_mytable_object_data ON mytable(object_data)"
+            )
+            connection.execute(
+                "CREATE TEMP TABLE pending_forms (object_data TEXT PRIMARY KEY)"
+            )
+            connection.executemany(
+                "INSERT OR IGNORE INTO pending_forms(object_data) VALUES (?)",
+                ((expression,) for expression in values),
+            )
+            connection.execute(
+                "INSERT INTO mytable(object_data) "
+                "SELECT pending_forms.object_data FROM pending_forms "
+                "WHERE NOT EXISTS (SELECT 1 FROM mytable "
+                "WHERE mytable.object_data = pending_forms.object_data)"
+            )
+            inserted = connection.execute("SELECT changes()").fetchone()[0]
+            connection.execute("DROP TABLE pending_forms")
+        return int(inserted)
