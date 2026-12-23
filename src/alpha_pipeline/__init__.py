@@ -17,7 +17,7 @@ from .payloads import AlphaPayloadFactory, BrainSimulationConfig
 from .progress import SQLiteProgressStore
 from .quality import QualityThresholds, ThresholdEvaluator
 from .session import SessionManager, SessionRequiredError
-from .workflow import AlphaWorkflow
+from .workflow import AlphaWorkflow, SubmissionError
 
 __all__ = [
     "AlphaCandidate",
@@ -42,5 +42,6 @@ __all__ = [
     "SessionRequiredError",
     "SimulationResult",
     "SubmissionResult",
+    "SubmissionError",
     "ThresholdEvaluator",
 ]

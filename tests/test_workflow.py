@@ -11,7 +11,7 @@ from alpha_pipeline.domain import (
     SubmissionResult,
 )
 from alpha_pipeline.session import SessionManager, SessionRequiredError
-from alpha_pipeline.workflow import AlphaWorkflow
+from alpha_pipeline.workflow import AlphaWorkflow, SubmissionError
 
 
 class FakeAuth:
@@ -51,6 +51,11 @@ class FakeEvaluator:
         return EvaluationDecision(result.candidate.expression == "expr-a", "test decision")
 
 
+class AlwaysApprovedEvaluator:
+    def evaluate(self, result: SimulationResult) -> EvaluationDecision:
+        return EvaluationDecision(True, "approved")
+
+
 class FakeSubmitter:
     def __init__(self) -> None:
         self.calls: list[str | None] = []
@@ -58,6 +63,11 @@ class FakeSubmitter:
     def submit(self, result: SimulationResult) -> SubmissionResult:
         self.calls.append(result.alpha_id)
         return SubmissionResult(result.alpha_id, True, "ok")
+
+
+class FailedSubmitter:
+    def submit(self, result: SimulationResult) -> SubmissionResult:
+        return SubmissionResult(result.alpha_id, False, "rejected")
 
 
 class FakeProgress:
@@ -122,6 +132,22 @@ class WorkflowTests(unittest.TestCase):
         base = PipelineConfig(region="USA", delay=1)
         tagged = PipelineConfig(region="USA", delay=1, form_tag="PP")
         self.assertNotEqual(base.run_key, tagged.run_key)
+
+    def test_failed_submission_does_not_advance_checkpoint(self) -> None:
+        progress = FakeProgress()
+        workflow = AlphaWorkflow(
+            forms=FakeForms(),
+            sessions=SessionManager(FakeAuth(valid=True)),
+            simulator=FakeSimulator(),
+            evaluator=AlwaysApprovedEvaluator(),
+            submitter=FailedSubmitter(),
+            progress_store=progress,
+        )
+
+        with self.assertRaises(SubmissionError):
+            workflow.run(PipelineConfig(region="USA", delay=1, batch_size=2))
+
+        self.assertEqual(progress.value.cursor, 0)
 
 
 if __name__ == "__main__":

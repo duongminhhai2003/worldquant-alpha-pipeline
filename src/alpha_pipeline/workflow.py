@@ -8,6 +8,10 @@ from .ports import Evaluator, FormRepository, ProgressStore, Simulator, Submitte
 from .session import SessionManager
 
 
+class SubmissionError(RuntimeError):
+    """Raised when an eligible alpha was not confirmed as submitted."""
+
+
 class AlphaWorkflow:
     def __init__(
         self,
@@ -66,6 +70,11 @@ class AlphaWorkflow:
                     eligible += 1
                     self._sessions.ensure_authenticated()
                     outcome = self._submitter.submit(simulation)
+                    if not outcome.submitted:
+                        raise SubmissionError(
+                            f"Submission failed for {outcome.alpha_id or simulation.alpha_id}: "
+                            f"{outcome.detail}"
+                        )
                     submitted += int(outcome.submitted)
                 else:
                     rejected += 1
