@@ -8,11 +8,19 @@ A public, dependency-free Python scaffold for organizing an alpha research workf
 
 `AlphaWorkflow` coordinates these ports. Regular and Super Alpha generation can be implemented as separate `AlphaGenerator` strategies without coupling them to simulation, evaluation, or submission.
 
-## Run the demo
+## Run the demo and tests
 
-Requires Python 3.11+; no third-party packages are needed.
+Requires Python 3.11+; no third-party packages are needed. From the repository root:
 
 ```bash
+# Linux/macOS
+PYTHONPATH=src python -m alpha_pipeline
+PYTHONPATH=src python -m unittest discover -s tests -v
+```
+
+```powershell
+# Windows PowerShell
+$env:PYTHONPATH = "src"
 python -m alpha_pipeline
 python -m unittest discover -s tests -v
 ```
