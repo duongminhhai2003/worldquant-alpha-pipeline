@@ -7,6 +7,7 @@ class PipelineConfig:
     delay: int
     batch_size: int = 10
     max_candidates: int | None = None
+    form_tag: str = ""
 
     def __post_init__(self) -> None:
         if not self.region.strip():
@@ -20,7 +21,7 @@ class PipelineConfig:
 
     @property
     def run_key(self) -> str:
-        return f"{self.region.upper()}:{self.delay}"
+        return f"{self.region.upper()}:{self.form_tag.upper()}:{self.delay}"
 
 
 @dataclass(frozen=True)

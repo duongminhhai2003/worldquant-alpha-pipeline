@@ -1,8 +1,10 @@
 import unittest
+from collections.abc import Sequence
 
 from alpha_pipeline.domain import (
     AlphaCandidate,
     EvaluationDecision,
+    FormRecord,
     PipelineConfig,
     RunProgress,
     SimulationResult,
@@ -28,13 +30,20 @@ class FakeAuth:
 
 
 class FakeForms:
-    def get_batch(self, start: int, limit: int) -> list[str]:
-        return ["expr-a", "expr-b"][start : start + limit]
+    def __init__(self) -> None:
+        self.records = [FormRecord(4, "expr-a"), FormRecord(9, "expr-b")]
+
+    def get_batch(self, cursor: int, limit: int) -> list[FormRecord]:
+        return [record for record in self.records if record.cursor > cursor][:limit]
 
 
 class FakeSimulator:
-    def simulate(self, candidate: AlphaCandidate) -> SimulationResult:
-        return SimulationResult(candidate, candidate.expression, 2.0, 1.2)
+    def __init__(self) -> None:
+        self.batch_calls = 0
+
+    def simulate_batch(self, candidates: Sequence[AlphaCandidate]) -> list[SimulationResult]:
+        self.batch_calls += 1
+        return [SimulationResult(candidate, candidate.expression, 2.0, 1.2) for candidate in candidates]
 
 
 class FakeEvaluator:
@@ -52,8 +61,8 @@ class FakeSubmitter:
 
 
 class FakeProgress:
-    def __init__(self) -> None:
-        self.value = RunProgress()
+    def __init__(self, cursor: int = 0) -> None:
+        self.value = RunProgress(cursor)
 
     def load(self, run_key: str) -> RunProgress:
         return self.value
@@ -73,13 +82,14 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaises(SessionRequiredError):
             SessionManager(failed_auth).ensure_authenticated()
 
-    def test_workflow_submits_only_approved_alpha_and_saves_progress(self) -> None:
+    def test_workflow_uses_batch_simulation_and_submits_only_approved_alpha(self) -> None:
         submitter = FakeSubmitter()
         progress = FakeProgress()
+        simulator = FakeSimulator()
         workflow = AlphaWorkflow(
             forms=FakeForms(),
             sessions=SessionManager(FakeAuth(valid=True)),
-            simulator=FakeSimulator(),
+            simulator=simulator,
             evaluator=FakeEvaluator(),
             submitter=submitter,
             progress_store=progress,
@@ -89,11 +99,11 @@ class WorkflowTests(unittest.TestCase):
 
         self.assertEqual((report.processed, report.eligible, report.submitted, report.rejected), (2, 1, 1, 1))
         self.assertEqual(submitter.calls, ["expr-a"])
-        self.assertEqual(progress.value.next_index, 2)
+        self.assertEqual(progress.value.cursor, 9)
+        self.assertEqual(simulator.batch_calls, 1)
 
-    def test_workflow_resumes_from_saved_index(self) -> None:
-        progress = FakeProgress()
-        progress.value = RunProgress(next_index=1)
+    def test_workflow_resumes_from_saved_row_cursor(self) -> None:
+        progress = FakeProgress(cursor=4)
         workflow = AlphaWorkflow(
             forms=FakeForms(),
             sessions=SessionManager(FakeAuth(valid=True)),
@@ -106,7 +116,12 @@ class WorkflowTests(unittest.TestCase):
         report = workflow.run(PipelineConfig(region="USA", delay=1, batch_size=2))
 
         self.assertEqual(report.processed, 1)
-        self.assertEqual(report.next_index, 2)
+        self.assertEqual(report.next_cursor, 9)
+
+    def test_run_key_separates_form_tags(self) -> None:
+        base = PipelineConfig(region="USA", delay=1)
+        tagged = PipelineConfig(region="USA", delay=1, form_tag="PP")
+        self.assertNotEqual(base.run_key, tagged.run_key)
 
 
 if __name__ == "__main__":
