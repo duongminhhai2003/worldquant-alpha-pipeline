@@ -10,7 +10,8 @@ from .domain import (
     SimulationResult,
     SubmissionResult,
 )
-from .forms import SQLiteFormRepository
+from .forms import SQLiteFormRepository, SQLiteFormWriter
+from .generation import AlphaExpressionGenerator, FieldDescriptor
 from .payloads import AlphaPayloadFactory, BrainSimulationConfig
 from .progress import SQLiteProgressStore
 from .quality import QualityThresholds, ThresholdEvaluator
@@ -19,16 +20,19 @@ from .workflow import AlphaWorkflow
 
 __all__ = [
     "AlphaCandidate",
+    "AlphaExpressionGenerator",
     "AlphaPayloadFactory",
     "AlphaWorkflow",
     "BrainSimulationConfig",
     "EvaluationDecision",
+    "FieldDescriptor",
     "FormRecord",
     "PipelineConfig",
     "QualityThresholds",
     "RunProgress",
     "RunReport",
     "SQLiteFormRepository",
+    "SQLiteFormWriter",
     "SQLiteProgressStore",
     "SessionManager",
     "SessionRequiredError",

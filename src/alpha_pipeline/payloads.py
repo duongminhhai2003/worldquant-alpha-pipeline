@@ -53,8 +53,8 @@ class AlphaPayloadFactory:
     ) -> dict:
         if not selection.strip() or not combo.strip():
             raise ValueError("selection and combo must not be empty")
-        if selection_limit < 1:
-            raise ValueError("selection_limit must be positive")
+        if selection_limit < 10:
+            raise ValueError("selection_limit must be at least 10")
         return {
             "type": "SUPER",
             "settings": {

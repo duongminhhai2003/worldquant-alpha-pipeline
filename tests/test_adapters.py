@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 from alpha_pipeline.domain import AlphaCandidate, RunProgress, SimulationResult
-from alpha_pipeline.forms import SQLiteFormRepository
+from alpha_pipeline.forms import SQLiteFormRepository, SQLiteFormWriter
+from alpha_pipeline.generation import AlphaExpressionGenerator, FieldDescriptor
 from alpha_pipeline.payloads import AlphaPayloadFactory, BrainSimulationConfig
 from alpha_pipeline.progress import SQLiteProgressStore
 from alpha_pipeline.quality import QualityThresholds, ThresholdEvaluator
@@ -25,6 +26,23 @@ class AdapterTests(unittest.TestCase):
 
             self.assertEqual([(row.cursor, row.expression) for row in rows], [(7, "expr-b"), (12, "expr-c")])
 
+    def test_form_writer_bulk_inserts_only_new_expressions(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            writer = SQLiteFormWriter(Path(tmp) / "forms.db")
+            self.assertEqual(writer.insert_many(["expr-a", "expr-b", "expr-a"]), 2)
+            self.assertEqual(writer.insert_many(["expr-b", "expr-c"]), 1)
+
+    def test_generator_is_reproducible_validates_vector_fields_and_caps_per_field(self) -> None:
+        fields = [
+            FieldDescriptor("close", "MATRIX", value_score=2.0),
+            FieldDescriptor("news_vector", "VECTOR", value_score=1.0),
+        ]
+        first = AlphaExpressionGenerator(fields, seed=13, per_field_limit=2).generate(4)
+        second = AlphaExpressionGenerator(fields, seed=13, per_field_limit=2).generate(4)
+        self.assertEqual(first, second)
+        self.assertEqual(len(first), 4)
+        self.assertTrue(any("vec_avg(news_vector)" in expression for expression in first))
+
     def test_progress_store_persists_cursor_and_rejects_stale_update(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             store = SQLiteProgressStore(Path(tmp) / "state.db")
@@ -40,6 +58,8 @@ class AdapterTests(unittest.TestCase):
         self.assertFalse(regular["settings"]["visualization"])
         self.assertEqual(super_alpha["type"], "SUPER")
         self.assertEqual(super_alpha["settings"]["selectionLimit"], 10)
+        with self.assertRaises(ValueError):
+            AlphaPayloadFactory.super_alpha("rank(close)", "1", config, selection_limit=1)
 
     def test_quality_gate_fails_closed_for_missing_required_metric(self) -> None:
         candidate = AlphaCandidate("rank(close)", "USA", 1)

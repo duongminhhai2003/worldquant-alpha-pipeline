@@ -23,11 +23,12 @@ The demo uses in-memory fakes and sends no requests.
 
 ## Main components
 
-- `AlphaWorkflow`: coordinates form batches, batched simulation, evaluation, submission, and checkpoints.
-- `SQLiteFormRepository`: reads the upstream-compatible `mytable(id, object_data)` form DB using indexed keyset pagination (`id > cursor`) rather than increasingly slow `OFFSET` scans.
-- `SQLiteProgressStore`: persists the last processed row ID with monotonic, transactional updates so stale workers cannot move progress backwards.
+- `AlphaExpressionGenerator`: reproducible, bounded expression generation from validated field metadata; caps repeated fields and formula signatures.
+- `SQLiteFormWriter` / `SQLiteFormRepository`: batch-write legacy `mytable(id, object_data)` forms and read with indexed keyset pagination (`id > cursor`) rather than expensive `OFFSET` scans.
 - `AlphaPayloadFactory`: builds validated Regular/Super simulation payloads and shared settings.
+- `AlphaWorkflow`: coordinates form batches, multi-simulation, evaluation, submission, and checkpoints.
 - `ThresholdEvaluator`: configurable Sharpe/Fitness/turnover/correlation policy; missing required metrics fail closed.
+- `SQLiteProgressStore`: persists the last processed row ID with monotonic updates so stale workers cannot move progress backwards.
 - `Simulator` port: accepts a whole batch so a BRAIN adapter can use multi-simulation rather than one network round trip per expression.
 
 The demo has in-memory implementations. To connect BRAIN, implement the protocols in `ports.py` in separate adapter modules and pass those adapters to `AlphaWorkflow`. Validate API behavior and current submission rules before enabling live requests. Use bounded batches/concurrency in line with BRAIN rate limits.
