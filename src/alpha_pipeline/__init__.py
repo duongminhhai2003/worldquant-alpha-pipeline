@@ -1,5 +1,6 @@
 """Class-based scaffold for an alpha research pipeline."""
 
+from .brain_auth import BrainApiError, BrainAuthenticationError, BrainAuthenticator
 from .domain import (
     AlphaCandidate,
     EvaluationDecision,
@@ -23,6 +24,9 @@ __all__ = [
     "AlphaExpressionGenerator",
     "AlphaPayloadFactory",
     "AlphaWorkflow",
+    "BrainApiError",
+    "BrainAuthenticationError",
+    "BrainAuthenticator",
     "BrainSimulationConfig",
     "EvaluationDecision",
     "FieldDescriptor",
