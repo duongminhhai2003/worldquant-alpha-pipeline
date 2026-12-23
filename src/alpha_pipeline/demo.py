@@ -1,8 +1,10 @@
 from hashlib import sha256
+from collections.abc import Sequence
 
 from .domain import (
     AlphaCandidate,
     EvaluationDecision,
+    FormRecord,
     PipelineConfig,
     RunProgress,
     SimulationResult,
@@ -23,28 +25,29 @@ class DemoAuthenticator:
 
 class DemoForms:
     def __init__(self, expressions: list[str]) -> None:
-        self._expressions = expressions
+        self._records = [FormRecord(i, expression) for i, expression in enumerate(expressions, 1)]
 
-    def get_batch(self, start: int, limit: int) -> list[str]:
-        return self._expressions[start : start + limit]
+    def get_batch(self, cursor: int, limit: int) -> list[FormRecord]:
+        return [record for record in self._records if record.cursor > cursor][:limit]
 
 
 class DemoSimulator:
-    def simulate(self, candidate: AlphaCandidate) -> SimulationResult:
-        alpha_id = sha256(candidate.expression.encode("utf-8")).hexdigest()[:10]
-        return SimulationResult(candidate, alpha_id, sharpe=1.8, fitness=1.2)
+    def simulate_batch(self, candidates: Sequence[AlphaCandidate]) -> list[SimulationResult]:
+        return [
+            SimulationResult(
+                candidate=candidate,
+                alpha_id=sha256(candidate.expression.encode("utf-8")).hexdigest()[:10],
+                sharpe=1.8,
+                fitness=1.2,
+            )
+            for candidate in candidates
+        ]
 
 
 class DemoEvaluator:
     def evaluate(self, result: SimulationResult) -> EvaluationDecision:
-        approved = (
-            result.alpha_id is not None
-            and result.sharpe is not None
-            and result.sharpe >= 1.5
-            and result.fitness is not None
-            and result.fitness >= 1.0
-        )
-        return EvaluationDecision(approved, "demo thresholds passed" if approved else "below demo thresholds")
+        approved = result.sharpe is not None and result.fitness is not None
+        return EvaluationDecision(approved, "demo metrics available" if approved else "missing demo metrics")
 
 
 class DemoSubmitter:

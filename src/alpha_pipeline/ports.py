@@ -4,6 +4,7 @@ from typing import Protocol
 from .domain import (
     AlphaCandidate,
     EvaluationDecision,
+    FormRecord,
     RunProgress,
     SimulationResult,
     SubmissionResult,
@@ -19,11 +20,11 @@ class Authenticator(Protocol):
 
 
 class FormRepository(Protocol):
-    def get_batch(self, start: int, limit: int) -> Sequence[str]: ...
+    def get_batch(self, cursor: int, limit: int) -> Sequence[FormRecord]: ...
 
 
 class Simulator(Protocol):
-    def simulate(self, candidate: AlphaCandidate) -> SimulationResult: ...
+    def simulate_batch(self, candidates: Sequence[AlphaCandidate]) -> Sequence[SimulationResult]: ...
 
 
 class Evaluator(Protocol):

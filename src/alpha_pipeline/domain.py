@@ -24,6 +24,18 @@ class PipelineConfig:
 
 
 @dataclass(frozen=True)
+class FormRecord:
+    cursor: int
+    expression: str
+
+    def __post_init__(self) -> None:
+        if self.cursor < 0:
+            raise ValueError("cursor must be non-negative")
+        if not self.expression.strip():
+            raise ValueError("expression must not be empty")
+
+
+@dataclass(frozen=True)
 class AlphaCandidate:
     expression: str
     region: str
@@ -36,6 +48,9 @@ class SimulationResult:
     alpha_id: str | None
     sharpe: float | None
     fitness: float | None
+    turnover: float | None = None
+    self_corr: float | None = None
+    prod_corr: float | None = None
 
 
 @dataclass(frozen=True)
@@ -53,11 +68,11 @@ class SubmissionResult:
 
 @dataclass(frozen=True)
 class RunProgress:
-    next_index: int = 0
+    cursor: int = 0
 
     def __post_init__(self) -> None:
-        if self.next_index < 0:
-            raise ValueError("next_index must be non-negative")
+        if self.cursor < 0:
+            raise ValueError("cursor must be non-negative")
 
 
 @dataclass(frozen=True)
@@ -66,4 +81,4 @@ class RunReport:
     eligible: int
     submitted: int
     rejected: int
-    next_index: int
+    next_cursor: int

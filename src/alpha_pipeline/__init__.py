@@ -3,6 +3,7 @@
 from .domain import (
     AlphaCandidate,
     EvaluationDecision,
+    FormRecord,
     PipelineConfig,
     RunProgress,
     RunReport,
@@ -16,6 +17,7 @@ __all__ = [
     "AlphaCandidate",
     "AlphaWorkflow",
     "EvaluationDecision",
+    "FormRecord",
     "PipelineConfig",
     "RunProgress",
     "RunReport",
