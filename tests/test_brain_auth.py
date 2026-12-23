@@ -55,7 +55,7 @@ class BrainAuthenticatorTests(unittest.TestCase):
         opener = FakeOpener([unauthorized, FakeResponse(201)])
         prompts = []
         auth = BrainAuthenticator(
-            credentials_provider=lambda: ("person@example.com", "not-a-real-password"),
+            credentials_provider=lambda: ("person@example.com", "example-only"),
             input_fn=lambda prompt: prompts.append(prompt) or "",
             opener=opener,
         )

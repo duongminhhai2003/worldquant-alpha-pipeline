@@ -29,14 +29,14 @@ The demo uses in-memory fakes and sends no requests.
 - `AlphaWorkflow`: coordinates form batches, multi-simulation, evaluation, submission, and checkpoints.
 - `ThresholdEvaluator`: configurable Sharpe/Fitness/turnover/correlation policy; missing required metrics fail closed.
 - `SQLiteProgressStore`: persists the last processed row ID with monotonic updates so stale workers cannot move progress backwards.
-- `Simulator` port: accepts a whole batch so a BRAIN adapter can use multi-simulation rather than one network round trip per expression.
+- `BrainAuthenticator`: checks BRAIN session expiry and handles the official interactive persona/biometric challenge.
 
-The demo has in-memory implementations. To connect BRAIN, implement the protocols in `ports.py` in separate adapter modules and pass those adapters to `AlphaWorkflow`. Validate API behavior and current submission rules before enabling live requests. Use bounded batches/concurrency in line with BRAIN rate limits.
+The demo has in-memory implementations. To use the authenticator, construct `BrainAuthenticator` and pass it to `SessionManager`; call `ensure_authenticated()` before API work. The same authenticator instance exposes `request_json()` for adapters so they share its in-memory cookie session. When BRAIN requests persona verification, the adapter prints the challenge URL, waits for you to finish biometric verification yourself, then polls for success. It does not open or automate the browser, emulate biometrics, or bypass the challenge. Credentials are prompted in the terminal and are not written to disk; the authenticated cookie session exists only for this process.
 
-## Authentication and safety
+The simulation and submission ports still need concrete BRAIN adapters before live workflow execution. Validate current API behavior and submission rules before enabling live requests. Use bounded batches/concurrency in line with BRAIN rate limits.
 
-Keep credentials and session material out of source control. A production `Authenticator` must pause for the user to finish the official interactive login and biometric challenge, and return success only after confirming the session is valid. This project intentionally does not automate or bypass biometric verification. If authentication fails, the workflow stops without advancing the checkpoint.
+## Authentication and submission safety
 
-Make submission retries idempotent: check BRAIN state before retrying an ambiguous request. Run the server-side eligibility/correlation checks again before a live submission; local thresholds are only an initial filter.
+If interactive authentication fails, the workflow should stop without advancing the checkpoint. Make submission retries idempotent: check BRAIN state before retrying an ambiguous request. Run the server-side eligibility/correlation checks again before a live submission; local thresholds are only an initial filter.
 
 This is an independently written scaffold based on the described workflow, not a copy of upstream implementation files. Port only code you are authorized to reuse.
